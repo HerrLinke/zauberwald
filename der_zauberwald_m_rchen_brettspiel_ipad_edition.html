@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Der Zauberwald – Das Märchen-Abenteuer (iPad-Edition)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-p0: #ef4444; /* Rot */
+            --color-p1: #3b82f6; /* Blau */
+            --color-p2: #22c55e; /* Grün */
+            --color-p3: #eab308; /* Gelb */
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            height: 100dvh;
+            width: 100vw;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 500;
+            line-height: 1.5;
+            background: radial-gradient(ellipse at top, #172a3a 0%, #1a1432 52%, #070b14 100%);
+            color: #f8fafc;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            padding: env(safe-area-inset-top, 6px) env(safe-area-inset-right, 8px) env(safe-area-inset-bottom, 6px) env(safe-area-inset-left, 8px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1, h2, h3, .font-storybook {
+            font-family: 'Lora', Georgia, serif;
+            letter-spacing: 0.01em;
+        }
+
+        /* Glühwürmchen-Hintergrund */
+        .fireflies-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .firefly {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #fef08a;
+            box-shadow: 0 0 10px 2px #facc15, 0 0 20px 5px rgba(234, 179, 8, 0.5);
+            animation: floatFirefly linear infinite;
+            opacity: 0;
+        }
+
+        @keyframes floatFirefly {
+            0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
+            15% { opacity: 0.9; }
+            50% { transform: translate(var(--dx), var(--dy)) scale(1.3); opacity: 1; }
+            85% { opacity: 0.8; }
+            100% { transform: translate(calc(var(--dx) * 1.8), calc(var(--dy) * 1.8)) scale(0.6); opacity: 0; }
+        }
+
+        /* Pergament- & Wald-Kartenoptik */
+        .forest-panel {
+            background: linear-gradient(145deg, rgba(19, 36, 48, 0.93), rgba(16, 18, 38, 0.96));
+            border: 2px solid rgba(217, 167, 74, 0.55);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), inset 0 0 24px rgba(52, 211, 153, 0.08);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 1.25rem;
+        }
+
+        .parchment-card {
+            background: linear-gradient(160deg, #fdf8eb 0%, #f5e6c8 100%);
+            color: #291d12;
+            border: 4px solid #b47b2b;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.88), inset 0 0 30px rgba(180, 123, 43, 0.22);
+            border-radius: 1.35rem;
+            line-height: 1.5;
+        }
+
+        .btn-gold {
+            background: linear-gradient(to bottom, #f59e0b, #b45309);
+            color: #fffbeb;
+            border: 2px solid #fde68a;
+            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+            transition: transform 0.15s ease, filter 0.15s ease;
+            min-height: 52px;
+        }
+
+        .btn-gold:hover:not(:disabled) {
+            background: linear-gradient(to bottom, #fbbf24, #d97706);
+        }
+
+        .btn-gold:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        .btn-gold:disabled {
+            filter: grayscale(85%);
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Safari iPad Input Fix (16px verhindert Auto-Zoom beim Tippen) */
+        input[type="text"] {
+            font-size: 16px !important;
+            min-height: 44px;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        /* ==========================================================================
+           ADAPTIVES IPAD-SPIELBRETT & LAYOUT (LANDSCAPE & PORTRAIT OHNE SCROLLEN)
+           ========================================================================== */
+        #screen-game {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(10px, 1.8vw, 24px);
+            padding: 4px 8px 8px 8px;
+        }
+
+        #screen-game.active-game {
+            display: flex;
+            flex-direction: row; /* Standard: iPad Querformat (Zweispalten-Ansicht) */
+        }
+
+        #board-stage {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        #board-wrapper {
+            position: relative;
+            width: min(88dvh, 62vw);
+            height: min(88dvh, 62vw);
+            max-width: 740px;
+            max-height: 740px;
+            border-radius: 1.5rem;
+            background: radial-gradient(circle at center, rgba(25, 62, 54, 0.94) 0%, rgba(18, 30, 48, 0.97) 75%, rgba(11, 16, 30, 0.99) 100%);
+            border: 3px solid rgba(217, 167, 74, 0.7);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85), inset 0 0 45px rgba(52, 211, 153, 0.16);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        #board-wrapper::before {
+            content: '';
+            position: absolute;
+            inset: 8%;
+            border-radius: 50%;
+            border: 1.5px dashed rgba(250, 204, 21, 0.2);
+            pointer-events: none;
+        }
+
+        /* Steuerungs-Seitenleiste (Querformat rechts) */
+        #control-sidebar {
+            width: clamp(300px, 31vw, 390px);
+            height: min(88dvh, 740px);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 14px;
+            flex-shrink: 0;
+        }
+
+        /* Taktiler 3D-Würfel-Button (115px x 115px) */
+        #btn-dice-roll {
+            width: 115px;
+            height: 115px;
+            border-radius: 22px;
+            background: linear-gradient(145deg, #fffbeb 0%, #fde68a 60%, #f59e0b 100%);
+            border: 3.5px solid #92400e;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7), inset 0 3px 6px rgba(255, 255, 255, 0.95), 0 0 18px rgba(251, 191, 36, 0.35);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        #btn-dice-roll:not(:disabled):active {
+            transform: scale(0.94);
+        }
+
+        #btn-dice-roll:disabled {
+            opacity: 0.72;
+            cursor: default;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.6);
+        }
+
+        #dice-value-text {
+            font-family: 'Lora', Georgia, serif;
+            font-weight: 700;
+            font-size: 3.1rem;
+            line-height: 1;
+            color: #451a03;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+
+        #dice-sub-label {
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #78350f;
+            margin-top: 4px;
+        }
+
+        .dice-rolling {
+            animation: diceSpin 0.55s ease-in-out;
+        }
+
+        @keyframes diceSpin {
+            0% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-14deg) scale(1.1); }
+            50% { transform: rotate(14deg) scale(0.95); }
+            75% { transform: rotate(-8deg) scale(1.08); }
+            100% { transform: rotate(0deg) scale(1); }
+        }
+
+        /* iPad Hochformat (Portrait / Split View) */
+        @media (orientation: portrait) {
+            #screen-game.active-game {
+                flex-direction: column;
+                justify-content: space-evenly;
+                gap: 8px;
+                padding: 2px 6px 6px 6px;
+            }
+
+            #board-stage {
+                flex: 0 0 auto;
+                width: 100%;
+                height: auto;
+            }
+
+            #board-wrapper {
+                width: min(92vw, 55dvh);
+                height: min(92vw, 55dvh);
+            }
+
+            #control-sidebar {
+                width: min(94vw, 680px);
+                height: auto;
+                flex: 1;
+                max-height: 36dvh;
+                padding: 10px 12px;
+                display: grid;
+                grid-template-columns: 1fr auto;
+                grid-template-rows: auto 1fr auto;
+                grid-template-areas:
+                    "player dice"
+                    "status dice"
+                    "scores scores";
+                gap: 8px 12px;
+                align-items: center;
+            }
+
+            #active-player-banner { grid-area: player; padding: 8px 12px !important; }
+            #dice-zone-wrapper { grid-area: dice; flex-direction: column !important; padding: 0 !important; background: transparent !important; border: none !important; }
+            #status-banner { grid-area: status; min-height: 48px !important; padding: 6px 10px !important; font-size: 0.88rem !important; }
+            #scoreboard-box { grid-area: scores; padding: 6px 10px !important; }
+            #scoreboard-list { flex-direction: row !important; flex-wrap: wrap; gap: 6px !important; }
+            #scoreboard-list > div { flex: 1 1 45%; padding: 4px 8px !important; font-size: 0.8rem !important; }
+            #legend-box { display: none !important; }
+        }
+
+        /* ==========================================================================
+           SPIELFELDER (DAUERHAFT GROSS, GLEICHMÄSSIG, OHNE GRÖSSENÄNDERUNG)
+           ========================================================================== */
+        .board-cell {
+            position: absolute;
+            width: 7.9%;
+            height: 7.9%;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        .cell-normal {
+            background: radial-gradient(circle at 35% 35%, #334155, #1e293b);
+            border: 2px solid #94a3b8;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.6), inset 0 1px 2px rgba(255, 255, 255, 0.25);
+        }
+
+        /* Wissensfeld (Blau) */
+        .cell-question {
+            background: radial-gradient(circle at 35% 35%, #3b82f6, #1d4ed8);
+            border: 2.5px solid #bfdbfe;
+            box-shadow: 0 0 12px rgba(59, 130, 246, 0.8), inset 0 1px 3px rgba(255, 255, 255, 0.5);
+        }
+        .cell-question::after {
+            content: '❓';
+            font-size: clamp(0.85rem, 2.3vw, 1.25rem);
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+        }
+
+        /* Ereignisfeld (Gold) */
+        .cell-action {
+            background: radial-gradient(circle at 35% 35%, #f59e0b, #b45309);
+            border: 2.5px solid #fef08a;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.8), inset 0 1px 3px rgba(255, 255, 255, 0.5);
+        }
+        .cell-action::after {
+            content: '✨';
+            font-size: clamp(0.85rem, 2.3vw, 1.25rem);
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+        }
+
+        /* Start-, Haus- & Zielfelder der 4 Farben */
+        .cell-p0 { background: rgba(239, 68, 68, 0.36); border: 2.5px solid var(--color-p0); box-shadow: inset 0 0 8px rgba(239, 68, 68, 0.5); }
+        .cell-p1 { background: rgba(59, 130, 246, 0.36); border: 2.5px solid var(--color-p1); box-shadow: inset 0 0 8px rgba(59, 130, 246, 0.5); }
+        .cell-p2 { background: rgba(34, 197, 94, 0.36); border: 2.5px solid var(--color-p2); box-shadow: inset 0 0 8px rgba(34, 197, 94, 0.5); }
+        .cell-p3 { background: rgba(234, 179, 8, 0.36); border: 2.5px solid var(--color-p3); box-shadow: inset 0 0 8px rgba(234, 179, 8, 0.5); }
+
+        .cell-start-marker {
+            border-width: 3.5px;
+            box-shadow: 0 0 14px rgba(255, 255, 255, 0.5);
+        }
+
+        /* ==========================================================================
+           SPIELFIGUREN & ERWEITERTE IPAD-TOUCH-HITBOX
+           ========================================================================== */
+        .game-token {
+            position: absolute;
+            width: 7.6%;
+            height: 7.6%;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(1.15rem, 3.2vw, 1.85rem);
+            z-index: 15;
+            transition: left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.85), inset 0 2px 4px rgba(255, 255, 255, 0.65);
+            cursor: default;
+        }
+
+        /* Unsichtbare vergrößerte Touch-Fläche für Kinderhände auf dem iPad */
+        .game-token::before {
+            content: '';
+            position: absolute;
+            inset: -12px;
+            border-radius: 50%;
+            background: transparent;
+        }
+
+        .token-hop {
+            animation: tokenHop 0.28s ease-out;
+        }
+
+        @keyframes tokenHop {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -74%) scale(1.18); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .token-p0 { background: radial-gradient(circle at 30% 30%, #fca5a5, #dc2626); border: 3px solid #fee2e2; }
+        .token-p1 { background: radial-gradient(circle at 30% 30%, #93c5fd, #2563eb); border: 3px solid #dbeafe; }
+        .token-p2 { background: radial-gradient(circle at 30% 30%, #86efac, #16a34a); border: 3px solid #dcfce7; }
+        .token-p3 { background: radial-gradient(circle at 30% 30%, #fde047, #ca8a04); border: 3px solid #fef9c3; }
+
+        /* Pulsierender Lichtring & vergrößerte Hitbox bei auswählbaren Figuren */
+        .token-selectable {
+            cursor: pointer;
+            z-index: 30;
+            animation: selectablePulse 1.15s infinite ease-in-out;
+        }
+
+        .token-selectable::before {
+            inset: -18px;
+            border: 2.5px dashed rgba(254, 240, 138, 0.85);
+            background: radial-gradient(circle, rgba(250, 204, 21, 0.28) 0%, transparent 72%);
+        }
+
+        @keyframes selectablePulse {
+            0%, 100% {
+                box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.95), 0 0 18px 4px rgba(250, 204, 21, 0.9), 0 6px 14px rgba(0, 0, 0, 0.9);
+                transform: translate(-50%, -50%) scale(1.1);
+            }
+            50% {
+                box-shadow: 0 0 0 11px rgba(250, 204, 21, 0), 0 0 24px 8px rgba(250, 204, 21, 0.6), 0 6px 14px rgba(0, 0, 0, 0.9);
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+        }
+
+        /* Setup-Screen Scroll-Container (nur innerhalb der Setup-Karte bei Bedarf) */
+        #screen-setup {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            max-width: 1060px;
+            margin: 0 auto 6px auto;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Glühwürmchen-Partikel -->
+    <div id="fireflies" class="fireflies-container"></div>
+
+    <!-- Kompakte Kopfzeile mit Klassenzimmer-Schnellzugriff (Mindestens 52px Touch-Höhe) -->
+    <header class="relative z-10 w-full max-w-[1400px] mx-auto flex items-center justify-between px-2 py-1 shrink-0">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl sm:text-3xl">🌲</span>
+            <h1 class="text-lg sm:text-2xl font-bold text-amber-300 drop-shadow leading-tight">Der Zauberwald</h1>
+            <span class="hidden md:inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200">
+                5. Klasse Deutsch • Märchen
+            </span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="btn-sound" onclick="toggleSound()" title="Ton an/aus" class="min-h-[46px] px-3.5 rounded-xl bg-slate-800/90 border border-amber-500/45 text-amber-200 active:scale-95 text-sm font-bold transition flex items-center gap-1.5">
+                <span>🔊</span><span class="hidden sm:inline">Ton an</span>
+            </button>
+            <button id="btn-rules" onclick="toggleRulesModal(true)" class="min-h-[46px] px-3.5 rounded-xl bg-slate-800/90 border border-amber-500/45 text-amber-200 active:scale-95 text-sm font-bold transition flex items-center gap-1.5">
+                <span>📜</span><span>Regeln</span>
+            </button>
+            <button id="btn-restart-top" onclick="confirmReturnToMenu()" class="hidden min-h-[46px] px-3.5 rounded-xl bg-red-950/90 border border-red-500/50 text-red-200 active:scale-95 text-sm font-bold transition flex items-center gap-1.5">
+                <span>🔄</span><span>Neues Spiel</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 1. STARTBILDSCHIRM: SPIELSETUP & FREIE FIGURENWAHL -->
+    <main id="screen-setup" class="relative z-10 forest-panel p-4 sm:p-6">
+        <div class="text-center mb-4">
+            <h2 class="text-2xl sm:text-3xl font-bold text-white mb-1">Wählt eure Märchenfiguren</h2>
+            <p class="text-slate-200 text-sm sm:text-base max-w-2xl mx-auto">
+                Spielt allein gegen den Zauberwald (KI) oder gemeinsam an diesem iPad. Jeder wählt seinen Namen und eine einzigartige Märchenfigur!
+            </p>
+        </div>
+
+        <!-- Auswahl der Spieleranzahl -->
+        <div class="mb-4 bg-slate-900/65 p-3.5 rounded-xl border border-amber-500/30">
+            <label class="block text-center text-amber-200 font-storybook font-bold text-base sm:text-lg mb-2.5">Wie viele Spieler nehmen teil?</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-2xl mx-auto" id="player-count-buttons">
+                <button type="button" onclick="setPlayerCount(1)" data-count="1" class="count-btn min-h-[54px] py-2 px-3 rounded-xl font-bold text-sm sm:text-base border-2 transition flex flex-col items-center justify-center">
+                    <span>👤 1 Spieler</span>
+                    <span class="text-xs font-semibold opacity-85">+ 2 KI-Gegner</span>
+                </button>
+                <button type="button" onclick="setPlayerCount(2)" data-count="2" class="count-btn min-h-[54px] py-2 px-3 rounded-xl font-bold text-sm sm:text-base border-2 transition flex flex-col items-center justify-center">
+                    <span>👥 2 Spieler</span>
+                    <span class="text-xs font-semibold opacity-85">Zu zweit am iPad</span>
+                </button>
+                <button type="button" onclick="setPlayerCount(3)" data-count="3" class="count-btn min-h-[54px] py-2 px-3 rounded-xl font-bold text-sm sm:text-base border-2 transition flex flex-col items-center justify-center">
+                    <span>👥 3 Spieler</span>
+                    <span class="text-xs font-semibold opacity-85">Zu dritt am iPad</span>
+                </button>
+                <button type="button" onclick="setPlayerCount(4)" data-count="4" class="count-btn min-h-[54px] py-2 px-3 rounded-xl font-bold text-sm sm:text-base border-2 transition flex flex-col items-center justify-center">
+                    <span>👥 4 Spieler</span>
+                    <span class="text-xs font-semibold opacity-85">Zu viert am iPad</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Spieler-Karten mit Namensfeld & 12 Figuren zur Wahl -->
+        <div id="player-setup-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-5">
+            <!-- Wird dynamisch per JS gefüllt -->
+        </div>
+
+        <!-- Start-Button -->
+        <div class="text-center pb-2">
+            <button onclick="startGame()" class="btn-gold px-8 py-3.5 rounded-2xl font-storybook font-bold text-xl sm:text-2xl shadow-xl">
+                ✨ Abenteuer im Zauberwald starten ✨
+            </button>
+        </div>
+    </main>
+
+    <!-- 2. SPIELBILDSCHIRM (IPAD QUER- & HOCHFORMAT) -->
+    <main id="screen-game" class="relative z-10">
+        
+        <!-- Linker / Oberer Bereich: Das große Zauberwald-Spielbrett -->
+        <section id="board-stage">
+            <div id="board-wrapper">
+                <!-- Felder und Figuren werden per JS platziert -->
+            </div>
+        </section>
+
+        <!-- Rechte / Untere Steuerungs-Seitenleiste -->
+        <aside id="control-sidebar" class="forest-panel">
+            
+            <!-- 1. Aktiver Spieler-Anzeige -->
+            <div id="active-player-banner" class="p-3 rounded-xl border-2 flex items-center justify-between transition-colors duration-300">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="active-player-emoji" class="w-12 h-12 rounded-full flex items-center justify-center text-3xl bg-slate-900/80 border-2 border-white shadow-md shrink-0">
+                        🐸
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-xs uppercase tracking-wider opacity-85 font-bold" id="active-player-role">Am Zug</div>
+                        <div id="active-player-name" class="text-lg sm:text-xl font-bold leading-tight truncate">Spieler 1</div>
+                    </div>
+                </div>
+                <span id="active-player-color-dot" class="w-4 h-4 rounded-full border border-white shrink-0 ml-2"></span>
+            </div>
+
+            <!-- 2. Großer, taktiler 3D-Würfel-Button (115px x 115px) -->
+            <div id="dice-zone-wrapper" class="bg-slate-900/70 rounded-2xl p-3 border border-amber-500/35 flex items-center justify-center gap-4">
+                <button type="button" id="btn-dice-roll" onclick="handleRollClick()" aria-label="Würfeln">
+                    <span id="dice-value-text">🎲</span>
+                    <span id="dice-sub-label">Tippen</span>
+                </button>
+                <div class="hidden sm:flex lg:flex flex-col text-left">
+                    <span class="font-storybook font-bold text-amber-200 text-base">Zauberwürfel</span>
+                    <span class="text-xs text-slate-300 leading-snug">Tippe auf den Würfel. Bei einer <strong>6</strong> darfst du raus &amp; nochmal würfeln!</span>
+                </div>
+            </div>
+
+            <!-- 3. Dediziertes Status- und Hinweisfeld UNTERHALB des Würfels (verdeckt niemals die Zahl!) -->
+            <div id="status-banner" class="min-h-[60px] bg-slate-950/90 border-2 border-amber-400/45 rounded-xl px-3 py-2 flex items-center justify-center text-center text-sm sm:text-base font-bold text-amber-200 shadow-inner">
+                Tippe auf den Würfel, um zu starten!
+            </div>
+
+            <!-- 4. Kompakte Übersicht aller Mitspieler mit Fortschritt -->
+            <div id="scoreboard-box" class="bg-slate-900/55 rounded-xl p-2.5 border border-slate-700/70">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">Fortschritt im Wald (Ziel: 3/3)</div>
+                <div id="scoreboard-list" class="flex flex-col gap-1.5">
+                    <!-- Dynamisch -->
+                </div>
+            </div>
+
+            <!-- 5. Kurze Feld-Legende -->
+            <div id="legend-box" class="grid grid-cols-2 gap-2 text-xs font-semibold text-slate-200 bg-slate-950/60 p-2 rounded-xl border border-slate-800">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-5 h-5 rounded-full bg-blue-600 border border-blue-200 flex items-center justify-center text-[10px]">❓</span>
+                    <span>Märchen-Wissen</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-5 h-5 rounded-full bg-amber-600 border border-amber-200 flex items-center justify-center text-[10px]">✨</span>
+                    <span>Zauber-Ereignis</span>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- 3. MODAL FÜR WISSENSFRAGEN & EREIGNISKARTEN -->
+    <div id="card-modal-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-5">
+        <div id="card-modal-box" class="parchment-card w-full max-w-xl p-5 sm:p-7 transform scale-95 transition-transform duration-200 max-h-[92dvh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b-2 border-amber-700/30 pb-2.5 mb-3.5">
+                <span id="modal-badge" class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider text-white bg-blue-700">
+                    Märchen-Wissen
+                </span>
+                <span id="modal-player-tag" class="text-sm sm:text-base font-bold text-amber-950"></span>
+            </div>
+
+            <h3 id="modal-heading" class="text-xl sm:text-2xl font-storybook font-bold text-amber-950 mb-2.5">
+                Frage aus dem Märchenbuch
+            </h3>
+
+            <p id="modal-question-text" class="text-base sm:text-lg font-bold text-stone-800 mb-4">
+                <!-- Fragetext -->
+            </p>
+
+            <!-- Multiple-Choice Optionen (Touch-optimiert >= 54px) -->
+            <div id="modal-options" class="flex flex-col gap-3 mb-4">
+                <!-- Antwort-Buttons -->
+            </div>
+
+            <!-- Feedback-Bereich nach Antwort -->
+            <div id="modal-feedback" class="hidden p-3.5 rounded-xl mb-4 text-sm sm:text-base font-bold border-2">
+                <!-- Richtig/Falsch Erklärung -->
+            </div>
+
+            <!-- Weiter-Button -->
+            <div id="modal-footer" class="flex justify-end">
+                <button id="modal-continue-btn" class="hidden btn-gold px-7 py-3 rounded-xl font-storybook font-bold text-lg">
+                    Weiter ➡️
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. REGEL-MODAL -->
+    <div id="rules-modal-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="parchment-card w-full max-w-lg p-6 max-h-[88dvh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b-2 border-amber-700/30 pb-3 mb-4">
+                <h3 class="text-2xl font-storybook font-bold text-amber-950">📜 Spielregeln</h3>
+                <button onclick="toggleRulesModal(false)" class="min-w-[44px] min-h-[44px] rounded-lg bg-amber-200/70 text-amber-950 font-bold text-xl">✕</button>
+            </div>
+            <ul class="space-y-3 text-stone-800 text-sm sm:text-base font-semibold">
+                <li>🎲 <strong>Start:</strong> Jeder Spieler hat <strong>3 Figuren</strong> im Haus. Mit einer <strong>6</strong> zieht eine Figur auf das Startfeld und du darfst nochmal würfeln!</li>
+                <li>🌲 <strong>Bewegung:</strong> Ziehe deine Figuren im Uhrzeigersinn einmal um den Zauberwald herum in deine farblich passenden Zielfelder.</li>
+                <li>💥 <strong>Rauswerfen:</strong> Landest du genau auf einem Feld mit einer gegnerischen Figur, muss diese zurück ins Start-Haus! (Auf deinem eigenen Startfeld bist du geschützt).</li>
+                <li>❓ <strong>Blaue Wissensfelder:</strong> Beantworte eine Märchenfrage! Bei richtiger Antwort rückst du direkt <strong>2 Felder vor</strong>.</li>
+                <li>✨ <strong>Goldene Ereignisfelder:</strong> Eine magische Begegnung oder kreative Mini-Aufgabe im Wald!</li>
+                <li>🏆 <strong>Sieg:</strong> Wer zuerst alle <strong>3 Figuren</strong> sicher ins Ziel bringt, gewinnt das Märchen-Abenteuer!</li>
+            </ul>
+            <div class="mt-5 text-right">
+                <button onclick="toggleRulesModal(false)" class="btn-gold px-6 py-2.5 rounded-xl font-bold">Alles klar!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. BESTÄTIGUNGS-MODAL FÜR NEUES SPIEL -->
+    <div id="confirm-modal-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="parchment-card w-full max-w-md p-6 text-center">
+            <h3 class="text-2xl font-storybook font-bold text-amber-950 mb-2">Neues Spiel starten?</h3>
+            <p class="text-stone-800 font-semibold mb-5">Die aktuelle Runde im Zauberwald wird beendet und ihr kehrt zur Figurenauswahl zurück.</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="closeConfirmModal()" class="min-h-[52px] px-5 py-2.5 rounded-xl bg-stone-300 active:scale-95 text-stone-900 font-bold">Weiterspielen</button>
+                <button onclick="returnToMenu()" class="btn-gold px-5 py-2.5 rounded-xl font-bold">Ja, neues Spiel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. SIEGEREHRUNG MODAL -->
+    <div id="victory-modal-overlay" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="parchment-card w-full max-w-md p-6 sm:p-8 text-center">
+            <div id="victory-emoji" class="text-6xl mb-3 animate-bounce">👑</div>
+            <h2 class="text-3xl font-storybook font-bold text-amber-950 mb-2">Märchenhafter Sieg!</h2>
+            <p id="victory-text" class="text-base sm:text-lg font-bold text-stone-800 mb-6">
+                <!-- Siegername -->
+            </p>
+            <button onclick="returnToMenu()" class="btn-gold w-full py-3.5 rounded-xl font-storybook font-bold text-xl">
+                🔄 Neue Runde starten
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. KONFIGURATION & 12 KLASSISCHE MÄRCHENFIGUREN
+           ========================================================================== */
+        const FAIRYTALE_CHARACTERS = [
+            { id: 'redridinghood', emoji: '🧺', label: 'Rotkäppchen' },
+            { id: 'frogking', emoji: '🐸', label: 'Froschkönig' },
+            { id: 'hansel', emoji: '🥨', label: 'Hänsel' },
+            { id: 'gretel', emoji: '🍬', label: 'Gretel' },
+            { id: 'snowwhite', emoji: '🍎', label: 'Schneewittchen' },
+            { id: 'rumpelstiltskin', emoji: '🧶', label: 'Rumpelstilzchen' },
+            { id: 'cinderella', emoji: '👠', label: 'Aschenputtel' },
+            { id: 'sleepingbeauty', emoji: '🌹', label: 'Dornröschen' },
+            { id: 'rapunzel', emoji: '💇‍♀️', label: 'Rapunzel' },
+            { id: 'pussinboots', emoji: '👢', label: 'Gestiefelter Kater' },
+            { id: 'starMoney', emoji: '🌟', label: 'Sterntaler' },
+            { id: 'bigbadwolf', emoji: '🐺', label: 'Der böse Wolf' }
+        ];
+
+        const PLAYER_SLOTS = [
+            { id: 0, colorName: 'Rot', hex: '#ef4444', bgBadge: 'bg-red-600', borderClass: 'border-red-500' },
+            { id: 1, colorName: 'Blau', hex: '#3b82f6', bgBadge: 'bg-blue-600', borderClass: 'border-blue-500' },
+            { id: 2, colorName: 'Grün', hex: '#22c55e', bgBadge: 'bg-green-600', borderClass: 'border-green-500' },
+            { id: 3, colorName: 'Gelb', hex: '#eab308', bgBadge: 'bg-yellow-500', borderClass: 'border-yellow-400' }
+        ];
+
+        /* ==========================================================================
+           2. BRETT-KOORDINATEN (11x11 KREUZ-LAYOUT -> 40 HAUPTFELDER, 3 HAUS, 3 ZIEL)
+           ========================================================================== */
+        function gridToPercent(gx, gy) {
+            return {
+                left: `${6 + gx * 8.8}%`,
+                top: `${6 + gy * 8.8}%`
+            };
+        }
+
+        // 40 Felder im Uhrzeigersinn
+        const MAIN_TRACK = [
+            [0,4], [1,4], [2,4], [3,4], [4,4], [4,3], [4,2], [4,1], [4,0], [5,0], // 0 - 9 (Start Rot = 0)
+            [6,0], [6,1], [6,2], [6,3], [6,4], [7,4], [8,4], [9,4], [10,4], [10,5], // 10 - 19 (Start Blau = 10)
+            [10,6], [9,6], [8,6], [7,6], [6,6], [6,7], [6,8], [6,9], [6,10], [5,10], // 20 - 29 (Start Grün = 20)
+            [4,10], [4,9], [4,8], [4,7], [4,6], [3,6], [2,6], [1,6], [0,6], [0,5]  // 30 - 39 (Start Gelb = 30)
+        ];
+
+        const START_POSITIONS = [0, 10, 20, 30];
+
+        // Gleichmäßig verteilte Wissens- (❓) und Ereignisfelder (✨) - NIEMALS auf 0, 10, 20, 30!
+        const QUESTION_FIELDS = [2, 6, 12, 16, 22, 26, 32, 36];
+        const ACTION_FIELDS   = [4, 8, 14, 18, 24, 28, 34, 38];
+
+        // 3 Start-Haus-Plätze je Spieler
+        const HOME_SPOTS = [
+            [[0.5, 0.5], [1.8, 0.5], [0.5, 1.8]], // P0 Rot (oben links)
+            [[9.5, 0.5], [8.2, 0.5], [9.5, 1.8]], // P1 Blau (oben rechts)
+            [[9.5, 9.5], [8.2, 9.5], [9.5, 8.2]], // P2 Grün (unten rechts)
+            [[0.5, 9.5], [1.8, 9.5], [0.5, 8.2]]  // P3 Gelb (unten links)
+        ];
+
+        // 3 Zielfelder je Spieler
+        const GOAL_SPOTS = [
+            [[1.3, 5], [2.5, 5], [3.7, 5]], // P0 Rot
+            [[5, 1.3], [5, 2.5], [5, 3.7]], // P1 Blau
+            [[8.7, 5], [7.5, 5], [6.3, 5]], // P2 Grün
+            [[5, 8.7], [5, 7.5], [5, 6.3]]  // P3 Gelb
+        ];
+
+        /* ==========================================================================
+           3. KARTENSTAPEL (JEWEILS 20 ABWECHSLUNGSREICHE KARTEN FÜR DIE 5. KLASSE)
+           ========================================================================== */
+        const QUESTION_CARDS_DATA = [
+            {
+                q: "Mit welcher typischen Anfangsformel beginnen die meisten Volksmärchen?",
+                options: ["Es war einmal...", "Gestern Nachmittag um drei...", "Im Jahre 2026 in Magdeburg..."],
+                correct: 0,
+                info: "Richtig! ‚Es war einmal...‘ zeigt, dass Märchen zu keiner bestimmten Zeit spielen."
+            },
+            {
+                q: "Wie enden klassische Märchen meistens?",
+                options: ["...und dann gingen alle nach Hause.", "...und wenn sie nicht gestorben sind, dann leben sie noch heute.", "...Fortsetzung folgt im nächsten Teil."],
+                correct: 1,
+                info: "Genau! Märchen haben fast immer ein glückliches Ende (Happy End) für die Guten."
+            },
+            {
+                q: "Welche Zahlen gelten im Märchen als typische ‚magische Zahlen‘?",
+                options: ["2, 4 und 10", "3, 7 und 12", "5, 8 und 20"],
+                correct: 1,
+                info: "Super! Denk an die 3 Wünsche, die 7 Zwerge oder die 12 Feen bei Dornröschen."
+            },
+            {
+                q: "Was versteht man bei Märchen unter ‚Schwarz-Weiß-Malerei‘?",
+                options: ["Märchenbücher haben keine bunten Bilder.", "Figuren sind entweder ganz gut oder ganz böse.", "Märchen spielen nur bei Tag und Nacht."],
+                correct: 1,
+                info: "Richtig! Im Märchen gibt es klare Gegensätze: gut gegen böse, fleißig gegen faul, arm gegen reich."
+            },
+            {
+                q: "Welche zwei berühmten Brüder sammelten vor über 200 Jahren deutsche Volksmärchen?",
+                options: ["Jacob und Wilhelm Grimm", "Max und Moritz", "Hänsel und Gretel"],
+                correct: 0,
+                info: "Perfekt! Die Brüder Grimm reisten umher und schrieben mündlich erzählte Märchen auf."
+            },
+            {
+                q: "Wodurch unterscheidet sich ein Kunstmärchen von einem Volksmärchen?",
+                options: ["Kunstmärchen sind immer sehr kurz.", "Beim Kunstmärchen kennt man den genauen Autor (Dichter).", "In Kunstmärchen gibt es keine Zauberei."],
+                correct: 1,
+                info: "Stark gewusst! Volksmärchen wurden mündlich weitergegeben, Kunstmärchen stammen von einem bekannten Autor (z. B. Hans Christian Andersen)."
+            },
+            {
+                q: "Welche beiden Gegenspielerinnen begegnen uns im Märchen ‚Frau Holle‘?",
+                options: ["Schneewittchen und Rosenrot", "Goldmarie und Pechmarie", "Aschenputtel und Rapunzel"],
+                correct: 1,
+                info: "Genau! Die fleißige Goldmarie wird mit Gold belohnt, die faule Pechmarie mit Pech bestraft."
+            },
+            {
+                q: "Was passiert im Märchen fast immer mit den bösen Figuren am Ende?",
+                options: ["Sie werden die neuen Könige.", "Sie erhalten eine gerechte Strafe.", "Sie ziehen in eine andere Stadt."],
+                correct: 1,
+                info: "Richtig! Im Märchen siegt am Ende die Gerechtigkeit."
+            },
+            {
+                q: "Warum sind in Märchen oft Tiere oder kleine Leute die Helfer der Helden?",
+                options: ["Weil sie Dank für eine gute Tat zeigen.", "Weil es im Wald keine Menschen gibt.", "Weil Tiere immer sprechen können."],
+                correct: 0,
+                info: "Genau! Wer im Märchen hilfsbereit und freundlich zu Tieren ist, bekommt später Hilfe zurück."
+            },
+            {
+                q: "Welcher magische Gegenstand sagt der bösen Königin immer die Wahrheit?",
+                options: ["Ein goldener Kamm", "Ein sprechender Spiegel", "Eine verzauberte Spindel"],
+                correct: 1,
+                info: "Richtig! ‚Spieglein, Spieglein an der Wand...‘ aus Schneewittchen."
+            },
+            {
+                q: "Welches dieser Merkmale gehört NICHT zu einem klassischen Volksmärchen?",
+                options: ["Sprechende Tiere und Zaubergegenstände", "Genaue Ortsangaben und Jahreszahlen", "Schwere Prüfungen für den Helden"],
+                correct: 1,
+                info: "Prima! Märchen sind zeit- und ortlos – genaue Daten findet man eher in Sagen oder Berichten."
+            },
+            {
+                q: "Wie heißt der kleine Kobold, der Stroh zu Gold spinnen kann?",
+                options: ["Rumpelstilzchen", "Der gestiefelte Kater", "König Drosselbart"],
+                correct: 0,
+                info: "Richtig! ‚Ach wie gut, dass niemand weiß, dass ich Rumpelstilzchen heiß!‘"
+            },
+            {
+                q: "Welche vier Tiere machen sich gemeinsam auf den Weg nach Bremen?",
+                options: ["Pferd, Kuh, Schwein und Schaf", "Esel, Hund, Katze und Hahn", "Fuchs, Wolf, Bär und Hase"],
+                correct: 1,
+                info: "Super! Die Bremer Stadtmusikanten halten zusammen und vertreiben gemeinsam die Räuber."
+            },
+            {
+                q: "Wie lange schläft Dornröschen nach dem Stich an der Spindel?",
+                options: ["7 Jahre", "100 Jahre", "1000 Jahre"],
+                correct: 1,
+                info: "Richtig! 100 Jahre lang schläft das ganze Schloss hinter einer dichten Dornenhecke."
+            },
+            {
+                q: "Woran erkennt der Prinz am Ende das echte Aschenputtel?",
+                options: ["An ihrem goldenen Kleid", "Am verlorenen Schuh, der nur ihr passt", "An einer Krone auf ihrem Kopf"],
+                correct: 1,
+                info: "Genau! Der zierliche Schuh passt nur Aschenputtel wie angegossen."
+            },
+            {
+                q: "Was verspricht die Prinzessin dem Frosch im Märchen ‚Der Froschkönig‘?",
+                options: ["Ihn mit ins Schloss zu nehmen und sein Freund zu sein", "Ihm ein neues Haus am Teich zu bauen", "Ihm eine goldene Kutsche zu schenken"],
+                correct: 0,
+                info: "Richtig! Weil der Frosch ihre goldene Kugel aus dem Brunnen holt, muss sie ihr Versprechen halten."
+            },
+            {
+                q: "Warum zieht der Held im Märchen oft hinaus in die weite Welt?",
+                options: ["Um eine schwere Aufgabe zu lösen oder sein Glück zu finden", "Weil er den Bus verpasst hat", "Um Urlaub am Meer zu machen"],
+                correct: 0,
+                info: "Richtig! Der Aufbruch des Helden gehört zum typischen Aufbau eines Märchens."
+            },
+            {
+                q: "Was macht der Wolf, als er Rotkäppchen im Wald begegnet?",
+                options: ["Er lenkt Rotkäppchen mit Blumen ab, um zuerst bei der Großmutter zu sein.", "Er schenkt ihr einen Korb voller Äpfel.", "Er begleitet sie brav bis zur Haustür."],
+                correct: 0,
+                info: "Genau! Der Wolf nutzt Rotkäppchens Gutgläubigkeit hinterlistig aus."
+            },
+            {
+                q: "Womit verschenkt das arme Mädchen im Märchen ‚Sterntaler‘ am Ende alles?",
+                options: ["Sogar ihr letztes Hemdchen an ein frierendes Kind", "Eine Truhe voller Edelsteine", "Ein weißes Pferd"],
+                correct: 0,
+                info: "Richtig! Für ihre große Selbstlosigkeit fallen die Sterne als Silbertaler vom Himmel."
+            },
+            {
+                q: "Wie schaffte es das tapfere Schneiderlein, ‚sieben auf einen Streich‘ zu erledigen?",
+                options: ["Es waren sieben Fliegen auf seinem Marmeladenbrot.", "Es besiegte sieben Riesen mit einem Schwert.", "Es fing sieben Fische im Fluss."],
+                correct: 0,
+                info: "Clever! Alle dachten, es seien sieben Männer gewesen – dabei waren es sieben Fliegen!"
+            }
+        ];
+
+        const ACTION_CARDS_DATA = [
+            { title: "Siebenmeilenstiefel gefunden!", text: "Du schlüpfst in die magischen Stiefel und machst riesige Schritte durch den Wald!", move: 3 },
+            { title: "Hilfe der guten Fee", text: "Eine gute Fee winkt mit ihrem Zauberstab und trägt dich ein Stück voran.", move: 2 },
+            { title: "Dornröschens Dornenhecke", text: "Dichte Ranken versperren den Weg! Du musst ein Stück zurückweichen.", move: -2 },
+            { title: "Rumpelstilzchens Reim!", text: "Mini-Aufgabe: Sprich mit tiefer Kobold-Stimme: ‚Ach wie gut, dass niemand weiß...!‘ – Danach darfst du nochmal würfeln!", move: 0, reroll: true },
+            { title: "Knusperhäuschen-Falle", text: "Du hast vom Lebkuchendach genascht und die Hexe bemerkt! Schnell zurück!", move: -3 },
+            { title: "Der Froschkönig hilft", text: "Der Frosch holt deine goldene Kugel aus dem Brunnen. Du ziehst fröhlich weiter!", move: 2 },
+            { title: "Verirrt im dunklen Tann", text: "Deine Brotkrumen wurden von Vögeln aufgepickt. Du läufst 2 Felder zurück.", move: -2 },
+            { title: "Fliegender Teppich", text: "Ein verzauberter Teppich hebt dich über die Baumwipfel hinweg!", move: 4 },
+            { title: "Rapunzels langer Zopf", text: "Mini-Aufgabe: Rufe leise wie der Prinz: ‚Rapunzel, Rapunzel, lass dein Haar herunter!‘ und klettere 2 Felder voran!", move: 2 },
+            { title: "Zaubertrank der Hexe", text: "Huch, der Trank lässt dich rückwärts laufen! Gehe 1 Feld zurück.", move: -1 },
+            { title: "Rückenwind von Frau Holle", text: "Frau Holle schüttelt ihre Betten aus und ein günstiger Wind schiebt dich voran.", move: 2 },
+            { title: "Die 7 Zwerge feiern", text: "Du feierst kurz mit den Zwergen im Wald und darfst danach nochmal würfeln!", move: 0, reroll: true },
+            { title: "Spindel-Schreck", text: "Du hast dich fast an einer alten Spindel gestochen und springst erschrocken zurück.", move: -1 },
+            { title: "Tischlein deck dich!", text: "Mini-Aufgabe: Nenne deinen Mitspielern dein Lieblingsessen für den Zaubertisch und schreite 3 Felder voran!", move: 3 },
+            { title: "Der böse Wolf heult", text: "Ein schauriges Heulen ertönt aus dem Dickicht – du weichst 2 Felder zurück.", move: -2 },
+            { title: "Goldener Schlüssel", text: "Du findest einen glänzenden Schlüssel, der dir eine geheime Abkürzung öffnet!", move: 3 },
+            { title: "Sprechender Waldgeist", text: "Ein freundlicher Waldgeist zeigt dir den sicheren Pfad durchs Moor.", move: 1 },
+            { title: "Schneewittchens Apfel", text: "Vorsicht, der rote Apfel sah verdächtig aus! Du gehst lieber 1 Feld zurück.", move: -1 },
+            { title: "Sprung zum Wissensbuch!", text: "Eine weise Eule führt dich direkt zum nächsten Märchen-Wissensfeld!", moveToNextQuestion: true },
+            { title: "Märchen-Pantomime", text: "Mini-Aufgabe: Spiele 3 Sekunden lang einen Frosch oder Wolf ohne Ton vor und hüpfe 2 Felder vor!", move: 2 }
+        ];
+
+        /* ==========================================================================
+           4. SPIELZUSTAND & SETUP-VERWALTUNG
+           ========================================================================== */
+        let setupConfig = {
+            playerCount: 2,
+            slots: [
+                { name: 'Spieler 1', charId: 'redridinghood', isAI: false },
+                { name: 'Spieler 2', charId: 'frogking', isAI: false },
+                { name: 'Spieler 3', charId: 'pussinboots', isAI: false },
+                { name: 'Spieler 4', charId: 'snowwhite', isAI: false }
+            ]
+        };
+
+        let gameState = {
+            players: [],
+            currentTurn: 0,
+            diceValue: 0,
+            phase: 'ROLL', // 'ROLL' | 'SELECT_PIECE' | 'ANIMATING' | 'MODAL' | 'GAMEOVER'
+            questionDeck: [],
+            actionDeck: [],
+            soundEnabled: true
+        };
+
+        // Web Audio API Synthesizer für sanfte Klassenzimmer-Klänge
+        let audioCtx = null;
+        function playTone(freq, type = 'sine', duration = 0.12, vol = 0.08) {
+            if (!gameState.soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) { /* Audio optional */ }
+        }
+
+        function playStepSound(stepIndex = 0) {
+            playTone(340 + stepIndex * 35, 'triangle', 0.11, 0.07);
+        }
+        function playDiceSound() {
+            playTone(220, 'square', 0.06, 0.05);
+            setTimeout(() => playTone(310, 'square', 0.06, 0.05), 80);
+            setTimeout(() => playTone(440, 'triangle', 0.12, 0.08), 160);
+        }
+        function playSuccessSound() {
+            playTone(523.25, 'sine', 0.15, 0.09);
+            setTimeout(() => playTone(659.25, 'sine', 0.15, 0.09), 110);
+            setTimeout(() => playTone(783.99, 'sine', 0.28, 0.1), 220);
+        }
+        function playFailSound() {
+            playTone(320, 'sawtooth', 0.18, 0.06);
+            setTimeout(() => playTone(240, 'sawtooth', 0.25, 0.06), 150);
+        }
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            const btn = document.getElementById('btn-sound');
+            btn.innerHTML = gameState.soundEnabled
+                ? '<span>🔊</span><span class="hidden sm:inline">Ton an</span>'
+                : '<span>🔇</span><span class="hidden sm:inline">Ton aus</span>';
+        }
+
+        /* ==========================================================================
+           5. INITIALISIERUNG & STARTBILDSCHIRM-LOGIK
+           ========================================================================== */
+        window.onload = function () {
+            createFireflies();
+            setPlayerCount(2);
+        };
+
+        function createFireflies() {
+            const container = document.getElementById('fireflies');
+            container.innerHTML = '';
+            for (let i = 0; i < 22; i++) {
+                const f = document.createElement('div');
+                f.className = 'firefly';
+                f.style.left = `${Math.random() * 100}%`;
+                f.style.top = `${Math.random() * 100}%`;
+                f.style.setProperty('--dx', `${(Math.random() - 0.5) * 180}px`);
+                f.style.setProperty('--dy', `${-40 - Math.random() * 140}px`);
+                f.style.animationDuration = `${7 + Math.random() * 9}s`;
+                f.style.animationDelay = `${Math.random() * 8}s`;
+                container.appendChild(f);
+            }
+        }
+
+        function setPlayerCount(count) {
+            setupConfig.playerCount = count;
+
+            document.querySelectorAll('.count-btn').forEach(btn => {
+                const btnCount = parseInt(btn.dataset.count, 10);
+                if (btnCount === count) {
+                    btn.className = 'count-btn min-h-[54px] py-2 px-3 rounded-xl font-bold text-sm sm:text-base border-2 border-amber-300 bg-amber-600/85 text-white shadow-lg flex flex-col items-center justify-center';
+                } else {
+                    btn.className = 'count-btn min-h-[54px] py-2 px-3 rounded-xl font-bold text-sm sm:text-base border-2 border-slate-700 bg-slate-800/75 text-slate-300 flex flex-col items-center justify-center';
+                }
+            });
+
+            const activeSlotsCount = count === 1 ? 3 : count;
+
+            for (let i = 0; i < 4; i++) {
+                if (count === 1) {
+                    if (i === 0) {
+                        setupConfig.slots[i].isAI = false;
+                        if (setupConfig.slots[i].name.includes('(KI)')) {
+                            setupConfig.slots[i].name = 'Spieler 1';
+                        }
+                    } else if (i === 1 || i === 2) {
+                        setupConfig.slots[i].isAI = true;
+                        const charObj = FAIRYTALE_CHARACTERS.find(c => c.id === setupConfig.slots[i].charId) || FAIRYTALE_CHARACTERS[i];
+                        setupConfig.slots[i].name = `${charObj.label} (KI)`;
+                    }
+                } else {
+                    setupConfig.slots[i].isAI = false;
+                    if (setupConfig.slots[i].name.includes('(KI)')) {
+                        setupConfig.slots[i].name = `Spieler ${i + 1}`;
+                    }
+                }
+            }
+
+            // Sicherstellen, dass alle aktiven Slots eindeutige Figuren haben
+            const used = new Set();
+            for (let i = 0; i < activeSlotsCount; i++) {
+                if (used.has(setupConfig.slots[i].charId)) {
+                    const freeChar = FAIRYTALE_CHARACTERS.find(c => !used.has(c.id)) || FAIRYTALE_CHARACTERS[i];
+                    setupConfig.slots[i].charId = freeChar.id;
+                    if (setupConfig.slots[i].isAI) {
+                        setupConfig.slots[i].name = `${freeChar.label} (KI)`;
+                    }
+                }
+                used.add(setupConfig.slots[i].charId);
+            }
+
+            renderPlayerSetupCards();
+        }
+
+        function renderPlayerSetupCards() {
+            const grid = document.getElementById('player-setup-grid');
+            grid.innerHTML = '';
+
+            const activeSlotsCount = setupConfig.playerCount === 1 ? 3 : setupConfig.playerCount;
+
+            const takenBySlot = {};
+            for (let i = 0; i < activeSlotsCount; i++) {
+                takenBySlot[setupConfig.slots[i].charId] = i;
+            }
+
+            for (let i = 0; i < activeSlotsCount; i++) {
+                const slotMeta = PLAYER_SLOTS[i];
+                const slotData = setupConfig.slots[i];
+                const selectedChar = FAIRYTALE_CHARACTERS.find(c => c.id === slotData.charId);
+
+                const card = document.createElement('div');
+                card.className = `bg-slate-900/85 rounded-2xl p-3.5 border-2 ${slotMeta.borderClass} shadow-lg flex flex-col gap-2.5`;
+
+                const headerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-11 h-11 rounded-full ${slotMeta.bgBadge} border-2 border-white flex items-center justify-center text-2xl shrink-0 shadow">
+                            ${selectedChar.emoji}
+                        </span>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between mb-1 gap-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-300 truncate">
+                                    Farbe ${slotMeta.colorName} ${slotData.isAI ? '• 🤖 KI-Gegner' : ''}
+                                </span>
+                                <span class="text-xs font-bold text-amber-300 shrink-0">${selectedChar.label}</span>
+                            </div>
+                            <input
+                                type="text"
+                                maxlength="18"
+                                value="${escapeHtml(slotData.name)}"
+                                oninput="updatePlayerName(${i}, this.value)"
+                                placeholder="Name eingeben..."
+                                class="w-full px-3 py-1.5 rounded-lg bg-slate-950/95 border border-slate-600 focus:border-amber-400 focus:outline-none text-white font-bold"
+                            />
+                        </div>
+                    </div>
+                `;
+
+                let charsHTML = `<div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">`;
+                FAIRYTALE_CHARACTERS.forEach(char => {
+                    const isSelectedByMe = slotData.charId === char.id;
+                    const ownerIndex = takenBySlot[char.id];
+                    const isTakenByOther = ownerIndex !== undefined && ownerIndex !== i;
+
+                    if (isSelectedByMe) {
+                        charsHTML += `
+                            <button type="button" disabled
+                                class="min-h-[54px] p-1.5 rounded-xl bg-amber-500/35 border-2 border-amber-300 flex flex-col items-center justify-center shadow-inner cursor-default">
+                                <span class="text-xl sm:text-2xl">${char.emoji}</span>
+                                <span class="text-[11px] font-bold text-amber-200 truncate w-full text-center">${char.label}</span>
+                            </button>
+                        `;
+                    } else if (isTakenByOther) {
+                        charsHTML += `
+                            <button type="button" disabled title="Bereits von einem anderen Spieler gewählt"
+                                class="min-h-[54px] p-1.5 rounded-xl bg-slate-950/75 border border-slate-800 opacity-45 flex flex-col items-center justify-center cursor-not-allowed">
+                                <span class="text-xl sm:text-2xl grayscale">${char.emoji}</span>
+                                <span class="text-[10px] font-bold text-red-300 uppercase">Vergeben</span>
+                            </button>
+                        `;
+                    } else {
+                        charsHTML += `
+                            <button type="button" onclick="selectCharacter(${i}, '${char.id}')"
+                                class="min-h-[54px] p-1.5 rounded-xl bg-slate-800/85 active:scale-95 border border-slate-600 hover:border-amber-400 flex flex-col items-center justify-center transition">
+                                <span class="text-xl sm:text-2xl">${char.emoji}</span>
+                                <span class="text-[11px] font-semibold text-slate-200 truncate w-full text-center">${char.label}</span>
+                            </button>
+                        `;
+                    }
+                });
+                charsHTML += `</div>`;
+
+                card.innerHTML = headerHTML + charsHTML;
+                grid.appendChild(card);
+            }
+        }
+
+        function updatePlayerName(slotIdx, newName) {
+            setupConfig.slots[slotIdx].name = newName;
+        }
+
+        function selectCharacter(slotIdx, charId) {
+            setupConfig.slots[slotIdx].charId = charId;
+            if (setupConfig.slots[slotIdx].isAI) {
+                const charObj = FAIRYTALE_CHARACTERS.find(c => c.id === charId);
+                setupConfig.slots[slotIdx].name = `${charObj.label} (KI)`;
+            }
+            playStepSound(2);
+            renderPlayerSetupCards();
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /* ==========================================================================
+           6. SPIELSTART & BRETTAUFBAU
+           ========================================================================== */
+        function shuffleArray(array) {
+            const copy = [...array];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function drawQuestionCard() {
+            if (gameState.questionDeck.length === 0) {
+                gameState.questionDeck = shuffleArray(QUESTION_CARDS_DATA);
+            }
+            return gameState.questionDeck.pop();
+        }
+
+        function drawActionCard() {
+            if (gameState.actionDeck.length === 0) {
+                gameState.actionDeck = shuffleArray(ACTION_CARDS_DATA);
+            }
+            return gameState.actionDeck.pop();
+        }
+
+        function startGame() {
+            const activeSlotsCount = setupConfig.playerCount === 1 ? 3 : setupConfig.playerCount;
+
+            gameState.players = [];
+            for (let i = 0; i < activeSlotsCount; i++) {
+                const slotMeta = PLAYER_SLOTS[i];
+                const slotData = setupConfig.slots[i];
+                const charObj = FAIRYTALE_CHARACTERS.find(c => c.id === slotData.charId);
+                const cleanName = slotData.name.trim() || `${charObj.label}`;
+
+                gameState.players.push({
+                    id: i,
+                    name: cleanName,
+                    emoji: charObj.emoji,
+                    charLabel: charObj.label,
+                    colorName: slotMeta.colorName,
+                    hex: slotMeta.hex,
+                    bgBadge: slotMeta.bgBadge,
+                    borderClass: slotMeta.borderClass,
+                    isAI: slotData.isAI,
+                    pieces: [
+                        { id: `piece-${i}-0`, index: 0, state: 'home', pos: -1 },
+                        { id: `piece-${i}-1`, index: 1, state: 'home', pos: -1 },
+                        { id: `piece-${i}-2`, index: 2, state: 'home', pos: -1 }
+                    ]
+                });
+            }
+
+            gameState.questionDeck = shuffleArray(QUESTION_CARDS_DATA);
+            gameState.actionDeck = shuffleArray(ACTION_CARDS_DATA);
+            gameState.currentTurn = 0;
+            gameState.diceValue = 0;
+            gameState.phase = 'ROLL';
+
+            document.getElementById('screen-setup').classList.add('hidden');
+            document.getElementById('screen-game').classList.add('active-game');
+            document.getElementById('btn-restart-top').classList.remove('hidden');
+
+            buildBoardElements();
+            renderAllTokens();
+            updateScoreboard();
+            beginPlayerTurn(0);
+        }
+
+        function buildBoardElements() {
+            const wrapper = document.getElementById('board-wrapper');
+            wrapper.innerHTML = '';
+
+            // 1. Hauptrundkurs (40 Felder)
+            MAIN_TRACK.forEach((coord, idx) => {
+                const cell = document.createElement('div');
+                cell.className = 'board-cell';
+
+                const startOwner = START_POSITIONS.indexOf(idx);
+                if (startOwner !== -1) {
+                    cell.classList.add(`cell-p${startOwner}`, 'cell-start-marker');
+                    cell.title = `Startfeld (${PLAYER_SLOTS[startOwner].colorName})`;
+                } else if (QUESTION_FIELDS.includes(idx)) {
+                    cell.classList.add('cell-question');
+                    cell.title = 'Märchen-Wissensfeld';
+                } else if (ACTION_FIELDS.includes(idx)) {
+                    cell.classList.add('cell-action');
+                    cell.title = 'Zauber-Ereignisfeld';
+                } else {
+                    cell.classList.add('cell-normal');
+                }
+
+                const pct = gridToPercent(coord[0], coord[1]);
+                cell.style.left = pct.left;
+                cell.style.top = pct.top;
+                wrapper.appendChild(cell);
+            });
+
+            // 2. Start-Häuser & Zielgassen für alle 4 Farben
+            for (let pIdx = 0; pIdx < 4; pIdx++) {
+                HOME_SPOTS[pIdx].forEach(coord => {
+                    const cell = document.createElement('div');
+                    cell.className = `board-cell cell-p${pIdx}`;
+                    const pct = gridToPercent(coord[0], coord[1]);
+                    cell.style.left = pct.left;
+                    cell.style.top = pct.top;
+                    wrapper.appendChild(cell);
+                });
+
+                GOAL_SPOTS[pIdx].forEach(coord => {
+                    const cell = document.createElement('div');
+                    cell.className = `board-cell cell-p${pIdx}`;
+                    const pct = gridToPercent(coord[0], coord[1]);
+                    cell.style.left = pct.left;
+                    cell.style.top = pct.top;
+                    wrapper.appendChild(cell);
+                });
+            }
+
+            // 3. Dekoratives Zentrum (Märchenschloss-Symbol)
+            const centerDecor = document.createElement('div');
+            centerDecor.style.position = 'absolute';
+            centerDecor.style.left = '50%';
+            centerDecor.style.top = '50%';
+            centerDecor.style.transform = 'translate(-50%, -50%)';
+            centerDecor.className = 'text-2xl sm:text-4xl opacity-85 pointer-events-none select-none';
+            centerDecor.textContent = '🏰';
+            wrapper.appendChild(centerDecor);
+        }
+
+        function getTokenPercent(playerId, piece) {
+            let coord;
+            if (piece.state === 'home') {
+                coord = HOME_SPOTS[playerId][piece.index];
+            } else if (piece.state === 'track') {
+                coord = MAIN_TRACK[piece.pos];
+            } else if (piece.state === 'goal') {
+                coord = GOAL_SPOTS[playerId][piece.pos];
+            }
+            return gridToPercent(coord[0], coord[1]);
+        }
+
+        function renderAllTokens() {
+            const wrapper = document.getElementById('board-wrapper');
+            wrapper.querySelectorAll('.game-token').forEach(el => el.remove());
+
+            gameState.players.forEach(player => {
+                player.pieces.forEach(piece => {
+                    const el = document.createElement('div');
+                    el.id = piece.id;
+                    el.className = `game-token token-p${player.id}`;
+                    el.textContent = player.emoji;
+                    el.title = `${player.name} (${player.charLabel})`;
+                    el.onclick = () => onTokenClick(player.id, piece.id);
+
+                    const pct = getTokenPercent(player.id, piece);
+                    el.style.left = pct.left;
+                    el.style.top = pct.top;
+                    wrapper.appendChild(el);
+                });
+            });
+        }
+
+        function moveTokenVisual(playerId, piece, withHop = true) {
+            const el = document.getElementById(piece.id);
+            if (!el) return;
+            const pct = getTokenPercent(playerId, piece);
+            el.style.left = pct.left;
+            el.style.top = pct.top;
+
+            if (withHop) {
+                el.classList.remove('token-hop');
+                void el.offsetWidth;
+                el.classList.add('token-hop');
+            }
+        }
+
+        function updateScoreboard() {
+            const list = document.getElementById('scoreboard-list');
+            list.innerHTML = '';
+
+            gameState.players.forEach(p => {
+                const inGoalCount = p.pieces.filter(pc => pc.state === 'goal').length;
+                const isTurn = p.id === gameState.currentTurn;
+
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs sm:text-sm ${
+                    isTurn ? 'bg-slate-800 border-amber-400/75' : 'bg-slate-950/55 border-slate-800'
+                }`;
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 truncate">
+                        <span class="w-3 h-3 rounded-full ${p.bgBadge} shrink-0"></span>
+                        <span class="text-base">${p.emoji}</span>
+                        <span class="font-bold truncate ${isTurn ? 'text-amber-200' : 'text-slate-300'}">${escapeHtml(p.name)}</span>
+                    </div>
+                    <div class="text-amber-300 font-bold shrink-0 ml-2">${inGoalCount}/3 im Ziel</div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function setStatusBanner(text) {
+            document.getElementById('status-banner').textContent = text;
+        }
+
+        /* ==========================================================================
+           7. SPIELABLAUF, WÜRFELN & KI-LOGIK
+           ========================================================================== */
+        function beginPlayerTurn(playerIndex) {
+            gameState.currentTurn = playerIndex;
+            gameState.phase = 'ROLL';
+            gameState.diceValue = 0;
+
+            const player = gameState.players[playerIndex];
+
+            const banner = document.getElementById('active-player-banner');
+            banner.className = `p-3 rounded-xl border-2 flex items-center justify-between transition-colors duration-300 bg-slate-900/90 ${player.borderClass}`;
+            document.getElementById('active-player-emoji').textContent = player.emoji;
+            document.getElementById('active-player-name').textContent = player.name;
+            document.getElementById('active-player-role').textContent = player.isAI ? '🤖 KI-Zug' : 'Am Zug';
+            document.getElementById('active-player-color-dot').className = `w-4 h-4 rounded-full border border-white ${player.bgBadge}`;
+
+            const diceBtn = document.getElementById('btn-dice-roll');
+            const diceValText = document.getElementById('dice-value-text');
+            const diceSubLabel = document.getElementById('dice-sub-label');
+
+            diceValText.textContent = '🎲';
+            updateScoreboard();
+
+            if (player.isAI) {
+                diceBtn.disabled = true;
+                diceSubLabel.textContent = 'KI würfelt';
+                setStatusBanner(`${player.emoji} ${player.name} überlegt und würfelt...`);
+                setTimeout(() => {
+                    if (gameState.phase === 'ROLL' && gameState.currentTurn === playerIndex) {
+                        performDiceRoll();
+                    }
+                }, 850);
+            } else {
+                diceBtn.disabled = false;
+                diceSubLabel.textContent = 'Würfeln';
+                setStatusBanner(`${player.emoji} ${player.name}, du bist dran! Tippe auf den Würfel.`);
+            }
+        }
+
+        function handleRollClick() {
+            if (gameState.phase !== 'ROLL') return;
+            const player = gameState.players[gameState.currentTurn];
+            if (player.isAI) return;
+            performDiceRoll();
+        }
+
+        function performDiceRoll() {
+            gameState.phase = 'ANIMATING';
+            const diceBtn = document.getElementById('btn-dice-roll');
+            const diceValText = document.getElementById('dice-value-text');
+            const diceSubLabel = document.getElementById('dice-sub-label');
+
+            diceBtn.disabled = true;
+            diceSubLabel.textContent = 'Rollt...';
+            diceBtn.classList.remove('dice-rolling');
+            void diceBtn.offsetWidth;
+            diceBtn.classList.add('dice-rolling');
+            playDiceSound();
+
+            setTimeout(() => {
+                const rolled = Math.floor(Math.random() * 6) + 1;
+                gameState.diceValue = rolled;
+                diceValText.textContent = rolled;
+                diceSubLabel.textContent = `Gewürfelt`;
+                evaluateAvailableMoves();
+            }, 560);
+        }
+
+        function getEntryIndexBeforeGoal(playerId) {
+            const startIdx = START_POSITIONS[playerId];
+            return startIdx === 0 ? 39 : startIdx - 1;
+        }
+
+        function getStepsUntilGoalEntry(playerId, currentTrackPos) {
+            const entryIdx = getEntryIndexBeforeGoal(playerId);
+            if (currentTrackPos <= entryIdx) {
+                return entryIdx - currentTrackPos;
+            }
+            return (39 - currentTrackPos) + entryIdx + 1;
+        }
+
+        function getValidMovesForPlayer(player, dice) {
+            const valid = [];
+
+            player.pieces.forEach(piece => {
+                if (piece.state === 'home') {
+                    if (dice === 6) {
+                        const startIdx = START_POSITIONS[player.id];
+                        const blockedByOwn = player.pieces.some(p => p.state === 'track' && p.pos === startIdx);
+                        if (!blockedByOwn) {
+                            valid.push({ piece, type: 'ENTER_TRACK' });
+                        }
+                    }
+                } else if (piece.state === 'track') {
+                    const stepsToEntry = getStepsUntilGoalEntry(player.id, piece.pos);
+                    if (dice > stepsToEntry) {
+                        const goalIndex = dice - stepsToEntry - 1;
+                        if (goalIndex <= 2) {
+                            const blockedInGoal = player.pieces.some(p => p.state === 'goal' && p.pos === goalIndex);
+                            if (!blockedInGoal) {
+                                valid.push({ piece, type: 'ENTER_GOAL', targetGoalPos: goalIndex });
+                            }
+                        }
+                    } else {
+                        const targetTrackPos = (piece.pos + dice) % 40;
+                        const blockedOnTrack = player.pieces.some(p => p.state === 'track' && p.pos === targetTrackPos);
+                        if (!blockedOnTrack) {
+                            valid.push({ piece, type: 'MOVE_TRACK', targetTrackPos });
+                        }
+                    }
+                } else if (piece.state === 'goal') {
+                    const targetGoalPos = piece.pos + dice;
+                    if (targetGoalPos <= 2) {
+                        const blockedInGoal = player.pieces.some(p => p.state === 'goal' && p.pos === targetGoalPos);
+                        if (!blockedInGoal) {
+                            valid.push({ piece, type: 'MOVE_GOAL', targetGoalPos });
+                        }
+                    }
+                }
+            });
+
+            return valid;
+        }
+
+        function evaluateAvailableMoves() {
+            const player = gameState.players[gameState.currentTurn];
+            const dice = gameState.diceValue;
+            const validMoves = getValidMovesForPlayer(player, dice);
+
+            if (validMoves.length === 0) {
+                setStatusBanner(`Eine ${dice} gewürfelt – leider kein Zug möglich!`);
+                setTimeout(() => {
+                    endTurnAndAdvance(dice === 6);
+                }, 1450);
+                return;
+            }
+
+            if (player.isAI) {
+                const chosenMove = chooseBestAIMove(player, validMoves);
+                setStatusBanner(`${player.emoji} ${player.name} würfelt eine ${dice} und zieht...`);
+                setTimeout(() => {
+                    executeStepByStepMove(player.id, chosenMove.piece, dice);
+                }, 550);
+                return;
+            }
+
+            if (validMoves.length === 1) {
+                setStatusBanner(`Eine ${dice} gewürfelt! Figur zieht automatisch...`);
+                setTimeout(() => {
+                    executeStepByStepMove(player.id, validMoves[0].piece, dice);
+                }, 380);
+                return;
+            }
+
+            gameState.phase = 'SELECT_PIECE';
+            setStatusBanner(`Du hast eine ${dice} gewürfelt! Tippe auf eine blinkende Figur.`);
+            validMoves.forEach(m => {
+                const el = document.getElementById(m.piece.id);
+                if (el) el.classList.add('token-selectable');
+            });
+        }
+
+        function chooseBestAIMove(player, validMoves) {
+            for (const m of validMoves) {
+                if (m.type === 'ENTER_TRACK') return m;
+            }
+            for (const m of validMoves) {
+                if (m.type === 'MOVE_TRACK') {
+                    const hitsEnemy = gameState.players.some(other =>
+                        other.id !== player.id &&
+                        other.pieces.some(op => op.state === 'track' && op.pos === m.targetTrackPos)
+                    );
+                    if (hitsEnemy) return m;
+                }
+            }
+            for (const m of validMoves) {
+                if (m.type === 'ENTER_GOAL' || m.type === 'MOVE_GOAL') return m;
+            }
+            return validMoves[0];
+        }
+
+        function onTokenClick(playerId, pieceId) {
+            if (gameState.phase !== 'SELECT_PIECE') return;
+            if (playerId !== gameState.currentTurn) return;
+
+            const el = document.getElementById(pieceId);
+            if (!el || !el.classList.contains('token-selectable')) return;
+
+            document.querySelectorAll('.token-selectable').forEach(node => node.classList.remove('token-selectable'));
+            const player = gameState.players[playerId];
+            const piece = player.pieces.find(p => p.id === pieceId);
+
+            executeStepByStepMove(playerId, piece, gameState.diceValue);
+        }
+
+        /* ==========================================================================
+           8. FLÜSSIGE SCHRITT-FÜR-SCHRITT-ANIMATION & FELD-EREIGNISSE
+           ========================================================================== */
+        function executeStepByStepMove(playerId, piece, steps) {
+            gameState.phase = 'ANIMATING';
+
+            if (piece.state === 'home') {
+                piece.state = 'track';
+                piece.pos = START_POSITIONS[playerId];
+                playStepSound(1);
+                moveTokenVisual(playerId, piece, true);
+                setTimeout(() => {
+                    afterMovementCompleted(playerId, piece);
+                }, 400);
+                return;
+            }
+
+            let currentStep = 0;
+            function stepForward() {
+                if (currentStep >= steps) {
+                    afterMovementCompleted(playerId, piece);
+                    return;
+                }
+
+                if (piece.state === 'track') {
+                    const entryIdx = getEntryIndexBeforeGoal(playerId);
+                    if (piece.pos === entryIdx) {
+                        piece.state = 'goal';
+                        piece.pos = 0;
+                    } else {
+                        piece.pos = (piece.pos + 1) % 40;
+                    }
+                } else if (piece.state === 'goal') {
+                    piece.pos += 1;
+                }
+
+                playStepSound(currentStep);
+                moveTokenVisual(playerId, piece, true);
+                currentStep++;
+                setTimeout(stepForward, 300);
+            }
+
+            stepForward();
+        }
+
+        function executeBonusOrPenaltyMove(playerId, piece, deltaSteps, onDone) {
+            if (deltaSteps === 0 || piece.state !== 'track') {
+                onDone();
+                return;
+            }
+
+            gameState.phase = 'ANIMATING';
+            const totalSteps = Math.abs(deltaSteps);
+            const direction = deltaSteps > 0 ? 1 : -1;
+            let count = 0;
+
+            function stepDelta() {
+                if (count >= totalSteps) {
+                    checkCaptureAtPosition(playerId, piece);
+                    onDone();
+                    return;
+                }
+
+                if (direction > 0) {
+                    const entryIdx = getEntryIndexBeforeGoal(playerId);
+                    if (piece.pos === entryIdx) {
+                        const goalFree = !gameState.players[playerId].pieces.some(p => p.state === 'goal' && p.pos === 0);
+                        if (goalFree) {
+                            piece.state = 'goal';
+                            piece.pos = 0;
+                        } else {
+                            onDone();
+                            return;
+                        }
+                    } else {
+                        piece.pos = (piece.pos + 1) % 40;
+                    }
+                } else {
+                    piece.pos = (piece.pos - 1 + 40) % 40;
+                }
+
+                playStepSound(direction > 0 ? count + 2 : Math.max(0, 4 - count));
+                moveTokenVisual(playerId, piece, true);
+                count++;
+                setTimeout(stepDelta, 300);
+            }
+
+            stepDelta();
+        }
+
+        function checkCaptureAtPosition(playerId, piece) {
+            if (piece.state !== 'track') return false;
+
+            let capturedSomeone = false;
+            gameState.players.forEach(otherPlayer => {
+                if (otherPlayer.id === playerId) return;
+                if (piece.pos === START_POSITIONS[otherPlayer.id]) return;
+
+                otherPlayer.pieces.forEach(otherPiece => {
+                    if (otherPiece.state === 'track' && otherPiece.pos === piece.pos) {
+                        otherPiece.state = 'home';
+                        otherPiece.pos = -1;
+                        moveTokenVisual(otherPlayer.id, otherPiece, false);
+                        capturedSomeone = true;
+                        playFailSound();
+                        setStatusBanner(`💥 ${otherPlayer.emoji} ${otherPlayer.name} wurde geschlagen und muss zurück ins Haus!`);
+                    }
+                });
+            });
+            return capturedSomeone;
+        }
+
+        function afterMovementCompleted(playerId, piece) {
+            const player = gameState.players[playerId];
+            checkCaptureAtPosition(playerId, piece);
+            updateScoreboard();
+
+            const allInGoal = player.pieces.every(p => p.state === 'goal');
+            if (allInGoal) {
+                gameState.phase = 'GAMEOVER';
+                playSuccessSound();
+                document.getElementById('victory-emoji').textContent = player.emoji;
+                document.getElementById('victory-text').textContent =
+                    `${player.name} (${player.charLabel}) hat alle 3 Figuren sicher ins Ziel gebracht und gewinnt das Märchen-Abenteuer!`;
+                const vOverlay = document.getElementById('victory-modal-overlay');
+                vOverlay.classList.remove('hidden');
+                vOverlay.classList.add('flex');
+                return;
+            }
+
+            if (piece.state === 'track') {
+                if (QUESTION_FIELDS.includes(piece.pos)) {
+                    setTimeout(() => openQuestionModal(playerId, piece), 320);
+                    return;
+                }
+                if (ACTION_FIELDS.includes(piece.pos)) {
+                    setTimeout(() => openActionModal(playerId, piece), 320);
+                    return;
+                }
+            }
+
+            endTurnAndAdvance(gameState.diceValue === 6);
+        }
+
+        function endTurnAndAdvance(extraRoll) {
+            const player = gameState.players[gameState.currentTurn];
+            if (extraRoll) {
+                setStatusBanner(`🎉 ${player.emoji} ${player.name} hat noch einen Versuch!`);
+                gameState.phase = 'ROLL';
+                const diceBtn = document.getElementById('btn-dice-roll');
+                const diceSubLabel = document.getElementById('dice-sub-label');
+                if (player.isAI) {
+                    diceBtn.disabled = true;
+                    diceSubLabel.textContent = 'KI würfelt';
+                    setTimeout(() => {
+                        if (gameState.phase === 'ROLL') performDiceRoll();
+                    }, 900);
+                } else {
+                    diceBtn.disabled = false;
+                    diceSubLabel.textContent = 'Nochmal!';
+                }
+            } else {
+                const nextIdx = (gameState.currentTurn + 1) % gameState.players.length;
+                beginPlayerTurn(nextIdx);
+            }
+        }
+
+        /* ==========================================================================
+           9. MODALS FÜR WISSENSFRAGEN & EREIGNISKARTEN
+           ========================================================================== */
+        function openQuestionModal(playerId, piece) {
+            gameState.phase = 'MODAL';
+            const player = gameState.players[playerId];
+            const card = drawQuestionCard();
+
+            const overlay = document.getElementById('card-modal-overlay');
+            const box = document.getElementById('card-modal-box');
+            const badge = document.getElementById('modal-badge');
+            const playerTag = document.getElementById('modal-player-tag');
+            const heading = document.getElementById('modal-heading');
+            const qText = document.getElementById('modal-question-text');
+            const optionsDiv = document.getElementById('modal-options');
+            const feedbackDiv = document.getElementById('modal-feedback');
+            const continueBtn = document.getElementById('modal-continue-btn');
+
+            badge.textContent = '❓ Märchen-Wissen';
+            badge.className = 'px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider text-white bg-blue-700';
+            playerTag.textContent = `${player.emoji} ${player.name}`;
+            heading.textContent = 'Prüfung im Zauberwald';
+            qText.textContent = card.q;
+
+            optionsDiv.innerHTML = '';
+            feedbackDiv.classList.add('hidden');
+            continueBtn.classList.add('hidden');
+
+            card.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'min-h-[54px] w-full text-left p-3.5 rounded-xl bg-amber-100/95 active:scale-[0.99] border-2 border-amber-700/45 font-bold text-stone-900 transition shadow-sm text-sm sm:text-base';
+                btn.textContent = `${['A', 'B', 'C'][idx]}) ${optText}`;
+                btn.onclick = () => handleQuestionAnswer(idx, card, playerId, piece);
+                optionsDiv.appendChild(btn);
+            });
+
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            setTimeout(() => box.classList.replace('scale-95', 'scale-100'), 10);
+
+            if (player.isAI) {
+                optionsDiv.querySelectorAll('button').forEach(b => b.disabled = true);
+                setTimeout(() => {
+                    const aiChoice = Math.random() < 0.65 ? card.correct : (card.correct + 1) % card.options.length;
+                    handleQuestionAnswer(aiChoice, card, playerId, piece, true);
+                }, 1250);
+            }
+        }
+
+        function handleQuestionAnswer(selectedIdx, card, playerId, piece, isAutoAI = false) {
+            const optionsDiv = document.getElementById('modal-options');
+            const feedbackDiv = document.getElementById('modal-feedback');
+            const continueBtn = document.getElementById('modal-continue-btn');
+            const buttons = optionsDiv.querySelectorAll('button');
+
+            const isCorrect = selectedIdx === card.correct;
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === card.correct) {
+                    btn.className = 'min-h-[54px] w-full text-left p-3.5 rounded-xl bg-green-600 border-2 border-green-900 font-bold text-white shadow text-sm sm:text-base';
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = 'min-h-[54px] w-full text-left p-3.5 rounded-xl bg-red-600 border-2 border-red-900 font-bold text-white shadow text-sm sm:text-base';
+                } else {
+                    btn.className = 'min-h-[54px] w-full text-left p-3.5 rounded-xl bg-stone-200 border border-stone-400 font-semibold text-stone-500 opacity-60 text-sm sm:text-base';
+                }
+            });
+
+            feedbackDiv.classList.remove('hidden');
+            if (isCorrect) {
+                playSuccessSound();
+                feedbackDiv.className = 'p-3.5 rounded-xl mb-4 text-sm sm:text-base font-bold border-2 bg-green-100 border-green-600 text-green-950';
+                feedbackDiv.textContent = `✅ ${card.info} Belohnung: +2 Felder vorwärts!`;
+            } else {
+                playFailSound();
+                feedbackDiv.className = 'p-3.5 rounded-xl mb-4 text-sm sm:text-base font-bold border-2 bg-red-100 border-red-600 text-red-950';
+                feedbackDiv.textContent = `❌ Leider falsch! ${card.info} Du bleibst auf deinem Feld stehen.`;
+            }
+
+            const proceed = () => {
+                closeCardModal(() => {
+                    if (isCorrect) {
+                        setStatusBanner('🌟 Richtige Antwort! Figur rückt 2 Felder vor!');
+                        executeBonusOrPenaltyMove(playerId, piece, 2, () => {
+                            updateScoreboard();
+                            endTurnAndAdvance(gameState.diceValue === 6);
+                        });
+                    } else {
+                        endTurnAndAdvance(gameState.diceValue === 6);
+                    }
+                });
+            };
+
+            if (isAutoAI) {
+                setTimeout(proceed, 1550);
+            } else {
+                continueBtn.classList.remove('hidden');
+                continueBtn.onclick = proceed;
+            }
+        }
+
+        function getStepsToNextQuestionField(currentPos) {
+            for (let step = 1; step <= 40; step++) {
+                const candidate = (currentPos + step) % 40;
+                if (QUESTION_FIELDS.includes(candidate)) {
+                    return step;
+                }
+            }
+            return 2;
+        }
+
+        function openActionModal(playerId, piece) {
+            gameState.phase = 'MODAL';
+            const player = gameState.players[playerId];
+            const card = drawActionCard();
+
+            const overlay = document.getElementById('card-modal-overlay');
+            const box = document.getElementById('card-modal-box');
+            const badge = document.getElementById('modal-badge');
+            const playerTag = document.getElementById('modal-player-tag');
+            const heading = document.getElementById('modal-heading');
+            const qText = document.getElementById('modal-question-text');
+            const optionsDiv = document.getElementById('modal-options');
+            const feedbackDiv = document.getElementById('modal-feedback');
+            const continueBtn = document.getElementById('modal-continue-btn');
+
+            badge.textContent = '✨ Zauber-Ereignis';
+            badge.className = 'px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-950 bg-amber-400';
+            playerTag.textContent = `${player.emoji} ${player.name}`;
+            heading.textContent = card.title;
+            qText.textContent = card.text;
+
+            optionsDiv.innerHTML = '';
+            feedbackDiv.classList.remove('hidden');
+
+            let computedMove = card.move || 0;
+            if (card.moveToNextQuestion && piece.state === 'track') {
+                computedMove = getStepsToNextQuestionField(piece.pos);
+            }
+
+            if (card.moveToNextQuestion) {
+                playSuccessSound();
+                feedbackDiv.className = 'p-3.5 rounded-xl mb-4 text-sm sm:text-base font-bold border-2 bg-blue-100 border-blue-600 text-blue-950';
+                feedbackDiv.textContent = `🦉 Effekt: Du fliegst ${computedMove} Felder vor zum nächsten Wissensfeld!`;
+            } else if (computedMove > 0) {
+                playSuccessSound();
+                feedbackDiv.className = 'p-3.5 rounded-xl mb-4 text-sm sm:text-base font-bold border-2 bg-green-100 border-green-600 text-green-950';
+                feedbackDiv.textContent = `⬆️ Effekt: Ziehe ${computedMove} ${computedMove === 1 ? 'Feld' : 'Felder'} vorwärts!`;
+            } else if (computedMove < 0) {
+                playFailSound();
+                const absSteps = Math.abs(computedMove);
+                feedbackDiv.className = 'p-3.5 rounded-xl mb-4 text-sm sm:text-base font-bold border-2 bg-red-100 border-red-600 text-red-950';
+                feedbackDiv.textContent = `⬇️ Effekt: Gehe ${absSteps} ${absSteps === 1 ? 'Feld' : 'Felder'} zurück!`;
+            } else if (card.reroll) {
+                playSuccessSound();
+                feedbackDiv.className = 'p-3.5 rounded-xl mb-4 text-sm sm:text-base font-bold border-2 bg-amber-100 border-amber-600 text-amber-950';
+                feedbackDiv.textContent = `🎲 Effekt: Du darfst sofort noch einmal würfeln!`;
+            }
+
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            setTimeout(() => box.classList.replace('scale-95', 'scale-100'), 10);
+
+            const proceed = () => {
+                closeCardModal(() => {
+                    if (computedMove !== 0) {
+                        executeBonusOrPenaltyMove(playerId, piece, computedMove, () => {
+                            updateScoreboard();
+                            if (card.moveToNextQuestion && piece.state === 'track' && QUESTION_FIELDS.includes(piece.pos)) {
+                                setTimeout(() => openQuestionModal(playerId, piece), 250);
+                            } else {
+                                endTurnAndAdvance(gameState.diceValue === 6);
+                            }
+                        });
+                    } else if (card.reroll) {
+                        endTurnAndAdvance(true);
+                    } else {
+                        endTurnAndAdvance(gameState.diceValue === 6);
+                    }
+                });
+            };
+
+            if (player.isAI) {
+                continueBtn.classList.add('hidden');
+                setTimeout(proceed, 1650);
+            } else {
+                continueBtn.classList.remove('hidden');
+                continueBtn.onclick = proceed;
+            }
+        }
+
+        function closeCardModal(callback) {
+            const overlay = document.getElementById('card-modal-overlay');
+            const box = document.getElementById('card-modal-box');
+            box.classList.replace('scale-100', 'scale-95');
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                if (callback) callback();
+            }, 180);
+        }
+
+        /* ==========================================================================
+           10. HILFSMODALS (REGELN & NEUES SPIEL)
+           ========================================================================== */
+        function toggleRulesModal(show) {
+            const el = document.getElementById('rules-modal-overlay');
+            if (show) {
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+            } else {
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            }
+        }
+
+        function confirmReturnToMenu() {
+            const el = document.getElementById('confirm-modal-overlay');
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const el = document.getElementById('confirm-modal-overlay');
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function returnToMenu() {
+            closeConfirmModal();
+            document.getElementById('victory-modal-overlay').classList.add('hidden');
+            document.getElementById('victory-modal-overlay').classList.remove('flex');
+            document.getElementById('card-modal-overlay').classList.add('hidden');
+            document.getElementById('card-modal-overlay').classList.remove('flex');
+
+            document.getElementById('screen-game').classList.remove('active-game');
+            document.getElementById('screen-setup').classList.remove('hidden');
+            document.getElementById('btn-restart-top').classList.add('hidden');
+
+            gameState.phase = 'ROLL';
+            renderPlayerSetupCards();
+        }
+    </script>
+</body>
+</html>
